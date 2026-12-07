@@ -44,6 +44,18 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  // Serve the API from this site's origin so the refresh cookie is first-party (see lib/api.ts).
+  async rewrites() {
+    if (process.env.NEXT_PUBLIC_API_PROXY !== "true") {
+      return [];
+    }
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${apiOrigin}/api/v1/:path*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {

@@ -44,6 +44,8 @@ type PortalAuthGateProps = {
   requiredRoles: string[];
   currentUser: CurrentUser | null;
   authLoading: boolean;
+  /** Informational message shown above the sign-in form, e.g. after an inactivity logout. */
+  notice?: string | null;
   onLogin: (input: AuthLoginInput) => Promise<void>;
   onLogout: () => void;
 };
@@ -53,6 +55,7 @@ export function PortalAuthGate({
   requiredRoles,
   currentUser,
   authLoading,
+  notice,
   onLogin,
   onLogout,
 }: PortalAuthGateProps) {
@@ -163,6 +166,11 @@ export function PortalAuthGate({
                 </p>
               </div>
 
+              {notice && !error ? (
+                <Alert tone="warning" role="status">
+                  {notice}
+                </Alert>
+              ) : null}
               {error ? <Alert tone="danger">{error}</Alert> : null}
 
               <div>
