@@ -12,12 +12,14 @@ type Props = {
   onSelectCase: (caseId: string) => void;
   /** All lawyers in the org — passed from admin data so unassigned cases don't cause gaps */
   orgLawyerNames?: string[];
+  /** Lawyer to pre-select in the lawyer filter, e.g. when opened from the Lawyer Workload panel. */
+  initialLawyerFilter?: string | null;
 };
 
-export function AdminCaseHistory({ onSelectCase, orgLawyerNames }: Props) {
+export function AdminCaseHistory({ onSelectCase, orgLawyerNames, initialLawyerFilter }: Props) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
-  const [filterLawyer, setFilterLawyer] = useState('all');
+  const [filterLawyer, setFilterLawyer] = useState(initialLawyerFilter ?? 'all');
   const { cases, isLoading, error, retry } = useActiveCasesData();
 
   const lawyerOptions = useMemo(() => {

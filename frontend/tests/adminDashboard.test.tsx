@@ -334,6 +334,29 @@ describe('AdminDashboard navigation and roles', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Case History' })).toBeInTheDocument();
   });
 
+  it('CT-ADMIN-18: opens Case History filtered to a lawyer clicked in Lawyer Workload', async () => {
+    const user = userEvent.setup();
+    await renderDashboard();
+
+    await user.click(screen.getByRole('button', { name: 'View case history for Riley Barrister' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Case History' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Filter by lawyer')).toHaveValue('Riley Barrister');
+  });
+
+  it('CT-ADMIN-19: shows all lawyers when Case History is later opened from the sidebar', async () => {
+    const user = userEvent.setup();
+    await renderDashboard();
+
+    await user.click(screen.getByRole('button', { name: 'View case history for Riley Barrister' }));
+    await screen.findByRole('heading', { level: 1, name: 'Case History' });
+    await user.click(screen.getByRole('button', { name: 'Home' }));
+    await screen.findByRole('heading', { level: 1, name: /Welcome back/ });
+    await user.click(screen.getByRole('button', { name: 'Case History' }));
+
+    expect(await screen.findByLabelText('Filter by lawyer')).toHaveValue('all');
+  });
+
   it('CT-ADMIN-15: hides the sidebar when the section is controlled by the app shell', async () => {
     render(<AdminDashboard currentUser={mockCurrentUserAdmin} activeSection="org-members" onSectionChange={vi.fn()} />);
 

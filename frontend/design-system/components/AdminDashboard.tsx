@@ -107,6 +107,12 @@ export function AdminDashboard({
       setLocalSection(section);
     }
   };
+  // Lawyer chosen in the Lawyer Workload panel; pre-selects the Case History lawyer filter.
+  const [caseHistoryLawyer, setCaseHistoryLawyer] = useState<string | null>(null);
+  const openCaseHistoryForLawyer = (lawyerName: string) => {
+    setCaseHistoryLawyer(lawyerName);
+    setActiveSection('case-history');
+  };
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const [pendingOrgCreate, setPendingOrgCreate] = useState<AdminCreateOrganizationInput | null>(null);
   const [pendingUserCreate, setPendingUserCreate] = useState<AdminCreateUserInput | null>(null);
@@ -133,6 +139,12 @@ export function AdminDashboard({
   const isRestrictedSection =
     requestedSection === 'case-history' || requestedSection === 'settings-general' || requestedSection === 'settings-billing';
   const activeSection: AdminSection = isSuperAdmin && isRestrictedSection ? 'home' : requestedSection;
+
+  // Forget the Lawyer Workload selection once the admin leaves Case History, so opening it
+  // later from the sidebar shows all lawyers again.
+  if (activeSection !== 'case-history' && caseHistoryLawyer !== null) {
+    setCaseHistoryLawyer(null);
+  }
 
   // Default the Create User form to the first organization once organizations load.
   // Adjusted during render (not in an effect) so the form never renders without it.
@@ -412,7 +424,10 @@ export function AdminDashboard({
                       onViewActiveCases={() => setActiveSection('case-history')}
                     />
                   </div>
-                  <LawyerWorkloadPanel workload={operations?.lawyer_workload ?? []} />
+                  <LawyerWorkloadPanel
+                    workload={operations?.lawyer_workload ?? []}
+                    onSelectLawyer={openCaseHistoryForLawyer}
+                  />
                 </div>
               )}
 
@@ -458,6 +473,7 @@ export function AdminDashboard({
               <AdminCaseHistory
                 onSelectCase={onSelectCase ?? (() => {})}
                 orgLawyerNames={operations?.lawyer_workload.map((l) => l.full_name)}
+                initialLawyerFilter={caseHistoryLawyer}
               />
             </div>
           </>
