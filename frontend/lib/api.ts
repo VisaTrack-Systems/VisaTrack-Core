@@ -742,7 +742,14 @@ export type SubmitBugReportInput = {
   } | null;
 };
 
-const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
+// With NEXT_PUBLIC_API_PROXY=true the browser calls this site's own /api/v1 path, which
+// next.config.ts rewrites to the backend. That keeps the httpOnly refresh cookie first-party
+// when the frontend and backend live on different sites (e.g. two *.up.railway.app services),
+// where a SameSite=Lax cookie would never be sent and every reload would log the user out.
+const useApiProxy = process.env.NEXT_PUBLIC_API_PROXY === 'true';
+const baseUrl = useApiProxy
+  ? ''
+  : (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 let inMemoryAccessToken: string | null = null;
 let refreshPromise: Promise<boolean> | null = null;
 

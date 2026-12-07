@@ -12,6 +12,7 @@ import { mockCurrentUserClient, mockCurrentUserLawyer } from '../design-system/s
 function renderGate(overrides?: {
   currentUser?: CurrentUser | null;
   authLoading?: boolean;
+  notice?: string | null;
   requiredRoles?: string[];
   onLogin?: (input: AuthLoginInput) => Promise<void>;
 }) {
@@ -23,6 +24,7 @@ function renderGate(overrides?: {
       requiredRoles={overrides?.requiredRoles ?? ['lawyer']}
       currentUser={overrides?.currentUser ?? null}
       authLoading={overrides?.authLoading ?? false}
+      notice={overrides?.notice}
       onLogin={onLogin}
       onLogout={onLogout}
     />
@@ -42,6 +44,13 @@ describe('PortalAuthGate session states', () => {
 
     expect(screen.getByText('Checking session...')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument();
+  });
+
+  it('CT-AUTH-09: shows the inactivity notice above the sign-in form', () => {
+    renderGate({ notice: 'You have been logged out due to inactivity.' });
+
+    expect(screen.getByRole('status')).toHaveTextContent('You have been logged out due to inactivity.');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 
   it('CT-AUTH-02: renders nothing once a user with an allowed role is signed in', () => {

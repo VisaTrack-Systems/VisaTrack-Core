@@ -39,8 +39,41 @@ import { PortalAuthGate } from './components/PortalAuthGate';
 import { ProfileSettingsDialog } from './components/ProfileSettingsDialog';
 import { LawyerDashboard } from './components/LawyerDashboard';
 import { LawyerSettings } from './components/LawyerSettings';
+import {
+  INACTIVITY_LOGOUT_MESSAGE,
+  clearLastActivity,
+  getInactivityTimeoutMs,
+  hasInactivityExpired,
+  markUserActive,
+  useInactivityLogout,
+} from './useInactivityLogout';
 
 type AppView = 'login' | 'lawyer' | 'client' | 'admin' | 'active-cases' | 'case-config' | 'lawyer-settings';
+
+const INACTIVITY_TIMEOUT_MS = getInactivityTimeoutMs();
+
+// The current page lives in React state, not the URL, so it is saved per tab to survive a reload.
+const SAVED_VIEW_STORAGE_KEY = 'visatrack.current_view';
+const ADMIN_SECTIONS: AdminSection[] = ['home', 'case-history', 'org-members', 'settings-general', 'settings-billing'];
+
+type SavedView = {
+  view: AppView;
+  caseId: string | null;
+  caseReturnView: AppView;
+  adminSection: AdminSection;
+};
+
+function readSavedView(): SavedView | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(SAVED_VIEW_STORAGE_KEY) ?? 'null') as SavedView | null;
+    if (!saved || !ADMIN_SECTIONS.includes(saved.adminSection)) {
+      return null;
+    }
+    return saved;
+  } catch {
+    return null;
+  }
+}
 
 function getDefaultViewForUser(user: CurrentUser | null): AppView {
   if (!user) {
@@ -117,16 +150,60 @@ export default function App() {
   const [switchingRole, setSwitchingRole] = useState(false);
   const [caseReturnView, setCaseReturnView] = useState<AppView>('lawyer');
   const [adminSection, setAdminSection] = useState<AdminSection>('home');
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+
+  const loadProfileSettings = () => {
+    setProfileSettingsError(null);
+    setLoadingProfileSettings(true);
+    setProfileSettings(null);
+
+    void getCurrentUserSettings()
+      .then((settings) => {
+        setProfileSettings(settings);
+      })
+      .catch((error) => {
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        setProfileSettingsError(`Failed to load profile settings: ${message}`);
+      })
+      .finally(() => {
+        setLoadingProfileSettings(false);
+      });
+  };
 
   useEffect(() => {
     let ignore = false;
 
     async function hydrateSession() {
+      // A tab reopened after the inactivity window must not resume the old session.
+      if (hasInactivityExpired(INACTIVITY_TIMEOUT_MS)) {
+        window.sessionStorage.removeItem(SAVED_VIEW_STORAGE_KEY);
+        // Clear only after logout finishes, so a second run of this effect (React Strict Mode)
+        // also sees the expiry instead of restoring a session that is being revoked.
+        await logout().catch(() => undefined);
+        clearLastActivity();
+        if (!ignore) {
+          setAuthNotice(INACTIVITY_LOGOUT_MESSAGE);
+          setAuthLoading(false);
+        }
+        return;
+      }
+
       try {
         const user = await getCurrentUser();
         if (!ignore) {
+          const savedView = readSavedView();
           setCurrentUser(user);
-          setCurrentView(getDefaultViewForUser(user));
+          if (savedView && savedView.view !== 'login' && canAccessView(user, savedView.view)) {
+            setCurrentView(savedView.view);
+            setSelectedCaseId(savedView.caseId);
+            setCaseReturnView(savedView.caseReturnView);
+            setAdminSection(savedView.adminSection);
+            if (savedView.view === 'lawyer-settings') {
+              loadProfileSettings();
+            }
+          } else {
+            setCurrentView(getDefaultViewForUser(user));
+          }
         }
       } catch {
         clearAccessToken();
@@ -158,15 +235,28 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    if (!currentUser) {
+      return;
+    }
+    const savedView: SavedView = { view: currentView, caseId: selectedCaseId, caseReturnView, adminSection };
+    window.sessionStorage.setItem(SAVED_VIEW_STORAGE_KEY, JSON.stringify(savedView));
+  }, [currentUser, currentView, selectedCaseId, caseReturnView, adminSection]);
+
   const handleLogin = async (credentials: AuthLoginInput) => {
     await login(credentials);
+    markUserActive();
     const user = await getCurrentUser();
+    setAuthNotice(null);
     setCurrentUser(user);
     setCurrentView(getDefaultViewForUser(user));
   };
 
   const handleLogout = () => {
-    void logout();
+    // Best effort: the session may already be revoked (e.g. by another tab). Local state is
+    // cleared below either way, so a failed server call must not surface as an error.
+    void logout().catch(() => undefined);
+    window.sessionStorage.removeItem(SAVED_VIEW_STORAGE_KEY);
     setCurrentUser(null);
     setCurrentView('login');
     setSelectedCaseId(null);
@@ -175,6 +265,13 @@ export default function App() {
     setProfileSettings(null);
     setProfileSettingsError(null);
   };
+
+  const handleInactivityTimeout = () => {
+    handleLogout();
+    setAuthNotice(INACTIVITY_LOGOUT_MESSAGE);
+  };
+
+  useInactivityLogout(currentUser !== null, INACTIVITY_TIMEOUT_MS, handleInactivityTimeout);
 
   const handleSelectCase = (caseId: string) => {
     setCaseReturnView(currentView);
@@ -269,24 +366,6 @@ export default function App() {
     } finally {
       setCreatingNewCase(false);
     }
-  };
-
-  const loadProfileSettings = () => {
-    setProfileSettingsError(null);
-    setLoadingProfileSettings(true);
-    setProfileSettings(null);
-
-    void getCurrentUserSettings()
-      .then((settings) => {
-        setProfileSettings(settings);
-      })
-      .catch((error) => {
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        setProfileSettingsError(`Failed to load profile settings: ${message}`);
-      })
-      .finally(() => {
-        setLoadingProfileSettings(false);
-      });
   };
 
   const handleOpenLawyerSettings = () => {
@@ -494,6 +573,7 @@ export default function App() {
         requiredRoles={[]}
         currentUser={currentUser}
         authLoading={authLoading}
+        notice={authNotice}
         onLogin={handleLogin}
         onLogout={handleLogout}
       />
