@@ -1,13 +1,19 @@
 # Railway deployment
 
 VisaTrack is a monorepo, so Railway needs one service per deployable component. Each
-service reads its configuration from the `railway.json` in its root directory.
+service has its own build and deploy settings.
 
 | Service | Root directory | Config | Health check |
 | --- | --- | --- | --- |
 | API | `backend` | [backend/railway.json](../../backend/railway.json) | `/health/live` |
-| Worker | `backend` | same image, custom start command `python -m app.workers.main` | none |
+| Worker | `backend` | Dockerfile builder, custom start command `python -m app.workers.main` | none |
 | Web | `frontend` | [frontend/railway.json](../../frontend/railway.json) | `/` |
+
+Configure the worker as a private Railway service on the same branch and in the same
+region as the API. Set its root directory, builder and start command in service
+settings. It consumes the job queue and has no HTTP endpoint or healthcheck.
+Use Railway variable references for the database and the S3/KMS settings. Match
+any custom storage prefixes and enabled worker features to the API deployment.
 
 Set the root directory in **Service → Settings → Source**. Without it, Railway builds from
 the repository root, where neither `Dockerfile` nor `railway.json` exists.
