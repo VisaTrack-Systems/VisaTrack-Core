@@ -141,6 +141,32 @@ def test_list_lawyer_cases_returns_case_rows(make_auth_context):
     assert result[0].case_number == 'C-2026-001'
     assert result[0].client_name == 'Client One'
     assert result[0].is_flagged is True
+    assert result[0].updated_at == case.created_at
+
+
+def test_list_lawyer_cases_exposes_updated_at(make_auth_context):
+    auth = make_auth_context(roles=['lawyer'])
+    created_at = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
+    updated_at = datetime(2026, 12, 9, 22, 30, tzinfo=timezone.utc)
+    case = row(
+        id=uuid4(),
+        organization_id=auth.organization_id,
+        case_number='C-2026-004',
+        case_type='Express Entry',
+        status='awaiting_client',
+        priority='high',
+        primary_lawyer_id=auth.user_id,
+        target_filing_date=None,
+        created_at=created_at,
+        updated_at=updated_at,
+    )
+    db = MagicMock()
+    db.execute.return_value.all.return_value = [(case, 'Jordan', 'Lee', 'Jordan', 'Lee', False)]
+
+    result = lawyer.list_lawyer_cases(limit=50, offset=0, auth=auth, db=db)
+
+    assert result[0].created_at == created_at
+    assert result[0].updated_at == updated_at
 
 
 def test_create_lawyer_case_creates_case_and_primary_case_client(monkeypatch, make_auth_context):

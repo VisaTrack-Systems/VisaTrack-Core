@@ -43,7 +43,7 @@ export function useActiveCasesData() {
             isFlagged: entry.is_flagged ?? false,
             createdAt: entry.created_at,
             lawyerName: entry.primary_lawyer_name ?? 'Unassigned',
-            lastActivity: relativeTime(entry.created_at),
+            lastActivity: relativeTime(entry.updated_at ?? entry.created_at),
             nextMilestone: `Status: ${titleize(entry.status)}`,
             nextDeadline: entry.target_filing_date
               ? new Date(entry.target_filing_date).toLocaleDateString('en-US', {

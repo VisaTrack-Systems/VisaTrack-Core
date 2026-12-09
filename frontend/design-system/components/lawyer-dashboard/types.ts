@@ -9,6 +9,7 @@ export type DashboardCase = {
   priority: string;
   isFlagged?: boolean;
   createdAt?: string;
+  updatedAt?: string;
   nextDeadline: string;
 };
 

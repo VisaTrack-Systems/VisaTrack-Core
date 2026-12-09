@@ -812,6 +812,7 @@ def create_case(
         ),
         target_filing_date=new_case.target_filing_date,
         created_at=new_case.created_at,
+        updated_at=getattr(new_case, "updated_at", None) or new_case.created_at,
     )
 
 
@@ -871,6 +872,7 @@ def list_cases(
             ),
             target_filing_date=case.target_filing_date,
             created_at=case.created_at,
+            updated_at=getattr(case, "updated_at", None) or case.created_at,
         )
         for case, client_first, client_last, lawyer_first, lawyer_last in rows
     ]
@@ -1211,6 +1213,8 @@ def create_case_milestone(
         },
     )
 
+    case.updated_at = datetime.now(timezone.utc)
+    db.add(case)
     db.commit()
     return _workspace_milestone_from_row(inserted_row)
 
@@ -1365,6 +1369,8 @@ def update_case_milestone(
         },
     )
 
+    case.updated_at = datetime.now(timezone.utc)
+    db.add(case)
     db.commit()
     return _workspace_milestone_from_row(updated_row)
 
@@ -1413,6 +1419,8 @@ def delete_case_milestone(
         },
     )
 
+    case.updated_at = datetime.now(timezone.utc)
+    db.add(case)
     db.commit()
 
 
@@ -1499,6 +1507,8 @@ def create_case_reminder(
         },
     )
 
+    case.updated_at = datetime.now(timezone.utc)
+    db.add(case)
     db.commit()
 
     if payload.send_email_notification and payload.visible_to_client:
@@ -2322,6 +2332,7 @@ def update_case_portal_permissions(
     normalized_payload = _normalized_portal_permissions(payload.model_dump())
     custom_fields = case.custom_fields if isinstance(case.custom_fields, dict) else {}
     case.custom_fields = {**custom_fields, "portal_permissions": normalized_payload}
+    case.updated_at = datetime.now(timezone.utc)
 
     db.add(case)
     db.commit()
@@ -2443,6 +2454,7 @@ def create_case_custom_document(
     }
     custom_documents.append(new_document)
     case.custom_fields = {**custom_fields, "custom_documents": custom_documents}
+    case.updated_at = datetime.now(timezone.utc)
 
     log_activity(
         db,
@@ -2615,6 +2627,7 @@ def rename_case_document(
         next_custom_fields["custom_documents"] = custom_documents
 
     case.custom_fields = next_custom_fields
+    case.updated_at = datetime.now(timezone.utc)
 
     log_activity(
         db,
@@ -2725,6 +2738,7 @@ def delete_case_document(
         "document_status_overrides": status_overrides,
         "document_rejection_notes": rejection_notes,
     }
+    case.updated_at = datetime.now(timezone.utc)
 
     log_activity(
         db,
@@ -2927,6 +2941,7 @@ def update_case_document_status(
             "document_rejection_notes": rejection_notes,
         }
 
+    case.updated_at = datetime.now(timezone.utc)
     db.add(case)
     db.commit()
 
@@ -3184,6 +3199,7 @@ def complete_case_document_upload(
             "document_rejection_notes": rejection_notes,
         }
 
+    case.updated_at = datetime.now(timezone.utc)
     db.add(case)
 
     log_activity(
@@ -3305,7 +3321,9 @@ def delete_client_uploaded_document(
                 "document_upload_bindings": upload_bindings,
                 "document_status_overrides": status_overrides,
             }
-            db.add(case)
+
+    case.updated_at = datetime.now(timezone.utc)
+    db.add(case)
 
     log_activity(
         db,
