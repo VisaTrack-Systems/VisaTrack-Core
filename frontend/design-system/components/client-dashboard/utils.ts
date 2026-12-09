@@ -68,6 +68,10 @@ export function documentDisplayStatus(status: string, required: boolean): Dashbo
     return 'completed';
   }
 
+  if (status === 'scanning' || status === 'scan_failed') {
+    return 'submitted';
+  }
+
   if (['received', 'under_review', 'review'].includes(status)) {
     return 'review';
   }

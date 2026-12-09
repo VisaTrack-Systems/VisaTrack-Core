@@ -1,6 +1,6 @@
 /** types: types implementation. */
 
-export type DashboardDocumentStatus = 'completed' | 'pending' | 'review' | 'optional';
+export type DashboardDocumentStatus = 'completed' | 'pending' | 'review' | 'submitted' | 'optional';
 
 export type DashboardDocument = {
   id: string;

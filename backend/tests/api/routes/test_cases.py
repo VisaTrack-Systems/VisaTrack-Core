@@ -442,7 +442,11 @@ def test_mark_case_reminder_read_rejects_when_portal_reminders_disabled(monkeypa
     db.execute.assert_not_called()
 
 
-def test_get_case_workspace_by_number_returns_workspace(make_auth_context):
+@pytest.mark.parametrize(('scan_status', 'expected'), [
+    ('pending', 'scanning'), ('scanning', 'scanning'), ('failed', 'scan_failed'),
+    ('invalid', 'rejected'), ('infected', 'rejected'), ('clean', 'received'),
+])
+def test_get_case_workspace_by_number_returns_workspace(make_auth_context, scan_status, expected):
     auth = make_auth_context(roles=['lawyer'])
     case_row = {
         'id': uuid4(),
@@ -475,8 +479,9 @@ def test_get_case_workspace_by_number_returns_workspace(make_auth_context):
             'template_name': 'Passport',
             'instructions': 'Upload a copy',
             'is_required': True,
-            'latest_case_document_id': None,
-            'doc_status': 'pending',
+            'latest_case_document_id': uuid4(),
+            'doc_status': 'received' if scan_status == 'clean' else 'scanning',
+            'scan_status': scan_status,
             'uploaded_at': None,
             'expiry_date': None,
             'file_name': None,
@@ -500,9 +505,12 @@ def test_get_case_workspace_by_number_returns_workspace(make_auth_context):
 
     assert result.case.case_number == 'C-2026-001'
     assert result.document_suites[0].documents[0].name == 'Passport'
+    assert result.documents[0].status == expected
+    assert result.documents[0].can_download is (scan_status == 'clean')
 
 
-def test_get_case_workspace_prefers_custom_document_status_over_bound_upload_status(make_auth_context):
+@pytest.mark.parametrize(('override', 'expected'), [(None, 'accepted'), ('scanning', 'received')])
+def test_get_case_workspace_resolves_bound_upload_status(make_auth_context, override, expected):
     auth = make_auth_context(roles=['lawyer'])
     custom_suite_id = str(uuid4())
     custom_document_id = str(uuid4())
@@ -538,6 +546,7 @@ def test_get_case_workspace_prefers_custom_document_status_over_bound_upload_sta
                 }
             ],
             'document_upload_bindings': {custom_document_id: bound_case_document_id},
+            'document_status_overrides': {custom_document_id: override} if override else {},
         },
         'client_name': 'Client One',
         'primary_lawyer_name': 'Law Yer',
@@ -573,7 +582,7 @@ def test_get_case_workspace_prefers_custom_document_status_over_bound_upload_sta
     result = cases.get_case_workspace_by_number(case_number='C-2026-001', auth=auth, db=db)
 
     matching_document = next(document for document in result.documents if document.id == custom_document_id)
-    assert matching_document.status == 'accepted'
+    assert matching_document.status == expected
 
 
 def test_update_case_portal_permissions_persists_custom_fields(monkeypatch, make_auth_context):
