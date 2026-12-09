@@ -40,6 +40,7 @@ export type CaseListItem = {
   primary_lawyer_name: string | null;
   target_filing_date: string | null;
   created_at: string;
+  updated_at?: string | null;
 };
 
 export type ClientCaseListItem = {

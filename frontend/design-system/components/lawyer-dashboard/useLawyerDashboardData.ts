@@ -62,23 +62,27 @@ export function useLawyerDashboardData(): LawyerDashboardData {
         const totalUsers = clients ? clients.length : totalUsersFromCases;
 
         setCases(
-          sortFlaggedCases(caseRows.map((entry) => ({
-            id: entry.case_number,
-            clientName: entry.client_name,
-            caseType: entry.case_type,
-            status: titleize(entry.status),
-            lastUpdate: relativeTime(entry.created_at),
-            priority: entry.priority,
-            isFlagged: entry.is_flagged ?? false,
-            createdAt: entry.created_at,
-            nextDeadline: entry.target_filing_date
-              ? new Date(entry.target_filing_date).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                })
-              : 'Not set',
-          })))
+          sortFlaggedCases(caseRows.map((entry) => {
+            const activityAt = entry.updated_at ?? entry.created_at;
+            return {
+              id: entry.case_number,
+              clientName: entry.client_name,
+              caseType: entry.case_type,
+              status: titleize(entry.status),
+              lastUpdate: relativeTime(activityAt),
+              priority: entry.priority,
+              isFlagged: entry.is_flagged ?? false,
+              createdAt: entry.created_at,
+              updatedAt: activityAt,
+              nextDeadline: entry.target_filing_date
+                ? new Date(entry.target_filing_date).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })
+                : 'Not set',
+            };
+          }))
         );
 
         const activeCases = caseRows.filter((entry) => entry.status !== 'closed').length;
@@ -120,7 +124,12 @@ export function useLawyerDashboardData(): LawyerDashboardData {
 
   const derivedActivity = useMemo<ActivityItem[]>(
     () =>
-      [...allCases].sort((a, b) => (Date.parse(b.createdAt ?? '') || 0) - (Date.parse(a.createdAt ?? '') || 0))
+      [...allCases]
+        .sort(
+          (a, b) =>
+            (Date.parse(b.updatedAt ?? b.createdAt ?? '') || 0) -
+            (Date.parse(a.updatedAt ?? a.createdAt ?? '') || 0)
+        )
         .slice(0, 4).map((entry, index) => ({
         action: 'Case updated',
         client: entry.clientName,

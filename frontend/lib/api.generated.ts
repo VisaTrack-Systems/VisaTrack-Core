@@ -2556,6 +2556,8 @@ export interface components {
             status: string;
             /** Target Filing Date */
             target_filing_date: string | null;
+            /** Updated At */
+            updated_at?: string | null;
         };
         /** CaseMilestoneCreateRequest */
         CaseMilestoneCreateRequest: {

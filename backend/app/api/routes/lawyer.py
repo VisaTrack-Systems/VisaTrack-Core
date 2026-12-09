@@ -551,6 +551,7 @@ def list_lawyer_cases(
             ),
             target_filing_date=case.target_filing_date,
             created_at=case.created_at,
+            updated_at=getattr(case, "updated_at", None) or case.created_at,
             is_flagged=flagged,
         )
         for case, client_first, client_last, lawyer_first, lawyer_last, flagged in rows
@@ -669,6 +670,7 @@ def create_lawyer_case(
         primary_lawyer_name=f"{auth.user.first_name} {auth.user.last_name}",
         target_filing_date=new_case.target_filing_date,
         created_at=new_case.created_at,
+        updated_at=getattr(new_case, "updated_at", None) or new_case.created_at,
     )
 
 

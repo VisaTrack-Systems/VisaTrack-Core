@@ -17,6 +17,7 @@ class CaseListItem(BaseModel):
     primary_lawyer_name: Optional[str]
     target_filing_date: Optional[date]
     created_at: datetime
+    updated_at: Optional[datetime] = None
     is_flagged: bool = False
 
 
