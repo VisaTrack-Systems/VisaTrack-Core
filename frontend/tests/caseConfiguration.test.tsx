@@ -127,8 +127,8 @@ describe('CaseConfiguration overview', () => {
 
     expect(screen.getByText('Lawyer review')).toBeInTheDocument();
     expect(screen.getByText('Due: Mar 4, 2026')).toBeInTheDocument();
-    // Reference letter is rejected and pay stubs are only received.
-    expect(screen.getByText('Missing Documents').closest('div')!.nextElementSibling).toHaveTextContent('2');
+    // Only the rejected reference letter still needs a submission.
+    expect(screen.getByText('Missing Documents').closest('div')!.nextElementSibling).toHaveTextContent('1');
     expect(screen.getByText('$800')).toBeInTheDocument();
   });
 
@@ -282,11 +282,11 @@ describe('CaseConfiguration documents', () => {
 
     expect(createCaseReminder).toHaveBeenCalledWith(CASE_NUMBER, {
       title: 'Document Submission Reminder',
-      body: 'Please upload the following pending required documents:\n- Employer Reference Letter\n- Recent Pay Stubs',
+      body: 'Please upload the following pending required documents:\n- Employer Reference Letter',
       send_email_notification: true,
       visible_to_client: true,
     });
-    expect(await screen.findByText('Reminder sent for 2 required documents.')).toBeInTheDocument();
+    expect(await screen.findByText('Reminder sent for 1 required document.')).toBeInTheDocument();
   });
 
   it('CT-CASECFG-37: emails the client one message with every outstanding request', async () => {
@@ -329,6 +329,24 @@ describe('CaseConfiguration documents', () => {
       expect(triggerFileDownload).toHaveBeenCalledWith('https://storage.example.test/passport.pdf', 'passport.pdf')
     );
     expect(await screen.findByText('Downloading passport.pdf.')).toBeInTheDocument();
+  });
+
+  it('shows the submitted filename while a security scan blocks file access', async () => {
+    const workspace = cloneWorkspace();
+    for (const doc of [...workspace.documents, ...workspace.document_suites.flatMap((suite) => suite.documents)]) {
+      if (doc.name === 'Recent Pay Stubs') {
+        doc.status = 'scanning';
+        doc.can_download = false;
+      }
+    }
+    vi.mocked(getCaseWorkspaceByNumber).mockResolvedValue(workspace);
+    await openDocuments();
+    const row = within(rowStartingWith('Recent Pay Stubs'));
+    expect(row.getByText('Submitted file: paystubs.zip')).toBeInTheDocument();
+    expect(row.getByRole('combobox')).toHaveValue('scanning');
+    const actions = row.getAllByRole('button', { name: 'Submitted file is unavailable for viewing or download' });
+    expect(actions).toHaveLength(2);
+    actions.forEach((button) => expect(button).toBeDisabled());
   });
 
   it('CT-CASECFG-13: cannot view or download a document that has no file', async () => {

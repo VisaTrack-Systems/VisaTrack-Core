@@ -36,7 +36,7 @@ export function ClientDashboard() {
     recentReminders,
     upcomingAppointments,
     requiredDocuments,
-    completedRequiredDocuments,
+    submittedRequiredDocuments,
     capabilities,
     billingInfo,
     clientNotes,
@@ -165,7 +165,7 @@ export function ClientDashboard() {
               {capabilities.canViewDocuments ? (
                 <DocumentChecklistPanel
                   documents={documents}
-                  completedRequiredDocuments={completedRequiredDocuments}
+                  submittedRequiredDocuments={submittedRequiredDocuments}
                   requiredDocuments={requiredDocuments}
                   canUploadDocuments={capabilities.canUploadDocuments}
                   onUploadDocument={uploadDocument}

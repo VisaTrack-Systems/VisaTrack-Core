@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { ChevronDown, ChevronRight, Download, Edit2, Eye, FolderPlus, Mail, Plus, Send, StickyNote, Trash2, Upload, X } from 'lucide-react';
 
+import { securityScanLabel, unavailableFileMessage } from '@/lib/documentSubmission';
 import type { CaseDocumentStatus, CaseWorkspace } from '@/lib/api';
 import { DialogPanel } from '../../DialogPanel';
 
@@ -322,6 +323,9 @@ export function DocumentsSection({
                             <div>
                               <div className="font-medium text-gray-900 text-sm">{document.name}</div>
                               <div className="text-xs text-gray-500 mt-0.5">{document.instructions ?? ''}</div>
+                              {document.file_name && (
+                                <p className="text-xs text-gray-600 mt-1">Submitted file: {document.file_name}</p>
+                              )}
                             </div>
                           </td>
                           <td className="px-4 py-3">
@@ -329,7 +333,7 @@ export function DocumentsSection({
                               <span
                                 className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium border ${statusColor(document.status)}`}
                               >
-                                {titleize(document.status)}
+                                {securityScanLabel(document.status) ?? titleize(document.status)}
                               </span>
                               <select
                                 value={document.status}
@@ -342,9 +346,12 @@ export function DocumentsSection({
                                     event.target.value as CaseDocumentStatus
                                   )
                                 }
-                                disabled={updatingDocumentId === document.id}
+                                disabled={updatingDocumentId === document.id || Boolean(securityScanLabel(document.status))}
                                 className="w-40 px-2 py-1 text-xs border border-gray-300 rounded bg-white text-gray-800 disabled:opacity-60"
                               >
+                                {securityScanLabel(document.status) && (
+                                  <option value={document.status} disabled>{securityScanLabel(document.status)}</option>
+                                )}
                                 {documentStatusOptions.map((statusOption) => (
                                   <option key={statusOption.value} value={statusOption.value}>
                                     {statusOption.label}
@@ -374,11 +381,11 @@ export function DocumentsSection({
                                     ? 'cursor-wait opacity-50'
                                     : 'cursor-pointer hover:bg-gray-100'
                                 }`}
-                                title={document.can_download ? 'Replace file' : 'Upload retainer or firm document'}
+                                title={document.latest_case_document_id ? 'Replace file' : 'Upload retainer or firm document'}
                               >
                                 <Upload className="w-4 h-4 text-gray-600" />
                                 <span className="sr-only">
-                                  {document.can_download ? `Replace ${document.name}` : `Upload ${document.name}`}
+                                  {document.latest_case_document_id ? `Replace ${document.name}` : `Upload ${document.name}`}
                                 </span>
                                 <input
                                   className="sr-only"
@@ -401,7 +408,7 @@ export function DocumentsSection({
                                   event.stopPropagation();
                                   void onViewDocument(document.id);
                                 }}
-                                title={document.can_download ? 'View submitted file in browser' : 'No file uploaded yet'}
+                                title={document.can_download ? 'View submitted file in browser' : unavailableFileMessage(document)}
                               >
                                 <Eye className="w-4 h-4 text-gray-600" />
                               </button>
@@ -412,7 +419,7 @@ export function DocumentsSection({
                                   event.stopPropagation();
                                   void onDownloadDocument(document.id);
                                 }}
-                                title={document.can_download ? 'Download submitted file' : 'No file uploaded yet'}
+                                title={document.can_download ? 'Download submitted file' : unavailableFileMessage(document)}
                               >
                                 <Download className="w-4 h-4 text-gray-600" />
                               </button>

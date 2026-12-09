@@ -229,6 +229,16 @@ def _normalized_document_status(value: str, *, default: str = "requested") -> st
     return default
 
 
+def _workspace_document_status(review_status: str, scan_status: str | None) -> str:
+    if scan_status in {"pending", "scanning"}:
+        return "scanning"
+    if scan_status == "failed":
+        return "scan_failed"
+    if scan_status in {"infected", "invalid"}:
+        return "rejected"
+    return _normalized_document_status(review_status)
+
+
 def _case_sender_name(case: Case) -> str:
     lawyer = getattr(case, "primary_lawyer", None)
     if lawyer is None:
@@ -330,7 +340,7 @@ def _normalized_document_status_overrides(raw: Any) -> dict[str, str]:
     for key, value in raw.items():
         doc_id = str(key).strip()
         status_value = _canonical_document_status(str(value)) if value is not None else ""
-        if not doc_id or status_value not in ALLOWED_DOCUMENT_STATUSES:
+        if not doc_id or (status_value != "scanning" and status_value not in ALLOWED_DOCUMENT_STATUSES):
             continue
         normalized[doc_id] = status_value
     return normalized
@@ -1815,8 +1825,9 @@ def get_case_workspace_by_number(
                     id=template_id_str,
                     name=document_name_overrides.get(template_id_str, document_row["template_name"]),
                     required=bool(document_row["is_required"]),
-                    status=_normalized_document_status(
+                    status=_workspace_document_status(
                         document_status_overrides.get(template_id_str, document_row["doc_status"]),
+                        document_row.get("scan_status"),
                     ),
                     due_date=document_row["expiry_date"],
                     uploaded_at=document_row["uploaded_at"],
@@ -1901,11 +1912,9 @@ def get_case_workspace_by_number(
                 id=custom_document_id,
                 name=document_name_overrides.get(custom_document_id, custom_document_row["name"]),
                 required=False,
-                status=_normalized_document_status(
-                    document_status_overrides.get(
-                        custom_document_id,
-                        custom_document_row["status"] or "received",
-                    ),
+                status=_workspace_document_status(
+                    document_status_overrides.get(custom_document_id, custom_document_row["status"] or "received"),
+                    custom_document_row["scan_status"],
                 ),
                 due_date=custom_document_row["expiry_date"],
                 uploaded_at=custom_document_row["uploaded_at"],
@@ -1955,6 +1964,10 @@ def get_case_workspace_by_number(
         default_status = "requested" if custom_document["required"] else "not_requested"
         bound_case_document = bound_case_document_rows.get(upload_bindings.get(custom_document_id, ""))
         bound_status = bound_case_document["status"] if bound_case_document else None
+        review_status = document_status_overrides.get(custom_document_id, custom_document.get("status"))
+        # Upload completion sets this marker until the lawyer sets a new review status.
+        if review_status == "scanning" or not review_status:
+            review_status = bound_status or default_status
         bound_uploaded_at = bound_case_document["uploaded_at"] if bound_case_document else None
         bound_file_name = bound_case_document["file_name"] if bound_case_document else None
         bound_client_note = bound_case_document.get("client_note") if bound_case_document else None
@@ -1963,11 +1976,8 @@ def get_case_workspace_by_number(
                 id=custom_document_id,
                 name=document_name_overrides.get(custom_document_id, custom_document["name"]),
                 required=bool(custom_document["required"]),
-                status=_normalized_document_status(
-                    document_status_overrides.get(
-                        custom_document_id,
-                        custom_document.get("status") or bound_status or default_status,
-                    )
+                status=_workspace_document_status(
+                    review_status, bound_case_document["scan_status"] if bound_case_document else None,
                 ),
                 due_date=custom_document["due_date"],
                 uploaded_at=bound_uploaded_at,

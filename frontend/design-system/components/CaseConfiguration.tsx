@@ -44,6 +44,7 @@ import type {
   NewDocumentSuiteInput,
   SectionType,
 } from './case-configuration/types';
+import { securityScanLabel, unavailableFileMessage } from '@/lib/documentSubmission';
 import { milestoneStatus } from './case-configuration/utils';
 import { triggerFileDownload } from '../../lib/download';
 
@@ -265,7 +266,7 @@ export function CaseConfiguration({ caseId, onBack }: CaseConfigurationProps) {
         stats.accepted += 1;
       } else if (document.status === 'rejected') {
         stats.rejected += 1;
-      } else if (document.status === 'received') {
+      } else if (document.status === 'received' || securityScanLabel(document.status)) {
         stats.received += 1;
       } else if (document.status === 'not_requested') {
         stats.notRequested += 1;
@@ -331,7 +332,7 @@ export function CaseConfiguration({ caseId, onBack }: CaseConfigurationProps) {
       return 0;
     }
 
-    return workspace.documents.filter((document) => document.required && document.status !== 'accepted').length;
+    return workspace.documents.filter((document) => document.required && ['requested', 'rejected'].includes(document.status)).length;
   }, [workspace]);
 
   const toggleSuite = (suiteId: string) => {
@@ -506,7 +507,7 @@ export function CaseConfiguration({ caseId, onBack }: CaseConfigurationProps) {
     }
 
     const pendingRequiredDocuments = workspace.documents.filter(
-      (document) => document.required && document.status !== 'accepted'
+      (document) => document.required && ['requested', 'rejected'].includes(document.status)
     );
     if (pendingRequiredDocuments.length === 0) {
       showNotice('info', 'No pending required documents for reminders.');
@@ -583,7 +584,7 @@ export function CaseConfiguration({ caseId, onBack }: CaseConfigurationProps) {
 
     const targetDocument = workspace.documents.find((document) => document.id === documentId);
     if (!targetDocument?.can_download) {
-      showNotice('info', 'No uploaded file is available for this document yet.');
+      showNotice('info', unavailableFileMessage(targetDocument));
       return;
     }
 
@@ -620,7 +621,7 @@ export function CaseConfiguration({ caseId, onBack }: CaseConfigurationProps) {
 
     const targetDocument = workspace.documents.find((document) => document.id === documentId);
     if (!targetDocument?.can_download) {
-      showNotice('info', 'No uploaded file is available for this document yet.');
+      showNotice('info', unavailableFileMessage(targetDocument));
       return;
     }
 

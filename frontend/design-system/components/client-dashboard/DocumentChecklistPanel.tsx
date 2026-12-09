@@ -10,7 +10,7 @@ import { Badge, Button, Card } from '../ui';
 
 type DocumentChecklistPanelProps = {
   documents: DashboardDocument[];
-  completedRequiredDocuments: number;
+  submittedRequiredDocuments: number;
   requiredDocuments: number;
   canUploadDocuments: boolean;
   onUploadDocument: (documentId: string, file: File, note: string | null) => Promise<void>;
@@ -27,6 +27,8 @@ function documentStatusMeta(status: DashboardDocumentStatus) {
       return { color: 'text-green-600 bg-green-50', icon: CheckCircle, text: 'Uploaded' };
     case 'pending':
       return { color: 'text-amber-700 bg-amber-50', icon: AlertCircle, text: 'Required' };
+    case 'submitted':
+      return { color: 'text-primary-600 bg-primary-50', icon: FileText, text: 'Submitted' };
     case 'review':
       return { color: 'text-primary-600 bg-primary-50', icon: Clock, text: 'Under Review' };
     default:
@@ -36,7 +38,7 @@ function documentStatusMeta(status: DashboardDocumentStatus) {
 
 export function DocumentChecklistPanel({
   documents,
-  completedRequiredDocuments,
+  submittedRequiredDocuments,
   requiredDocuments,
   canUploadDocuments,
   onUploadDocument,
@@ -93,8 +95,8 @@ export function DocumentChecklistPanel({
         <div className="px-5 py-4 border-b border-gray-200">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-gray-900">Document Checklist</h2>
-            <Badge tone={completedRequiredDocuments >= requiredDocuments ? 'success' : 'neutral'}>
-              {completedRequiredDocuments} of {requiredDocuments} required
+            <Badge tone={submittedRequiredDocuments >= requiredDocuments ? 'success' : 'neutral'}>
+              {submittedRequiredDocuments} of {requiredDocuments} required files submitted
             </Badge>
           </div>
         </div>
@@ -186,7 +188,7 @@ export function DocumentChecklistPanel({
                       title={
                         document.canDownload
                           ? 'Delete your uploaded file and note'
-                          : 'No uploaded file to delete'
+                          : document.fileName ? 'File unavailable for deletion' : 'No uploaded file to delete'
                       }
                     >
                       <Trash2 className="w-4 h-4" />

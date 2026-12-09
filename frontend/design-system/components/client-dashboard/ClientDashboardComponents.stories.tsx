@@ -50,7 +50,7 @@ export const DocumentChecklist: Story = {
   render: () => (
     <DocumentChecklistPanel
       documents={mockDashboardDocuments}
-      completedRequiredDocuments={1}
+      submittedRequiredDocuments={2}
       requiredDocuments={3}
       canUploadDocuments
       onUploadDocument={async () => {}}

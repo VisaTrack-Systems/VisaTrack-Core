@@ -200,7 +200,7 @@ describe('ClientDashboard documents', () => {
 
     await screen.findByRole('heading', { name: 'Document Checklist' });
     // Passport accepted; reference rejected; pay stubs under review.
-    expect(screen.getByText('1 of 3 required')).toBeInTheDocument();
+    expect(screen.getByText('2 of 3 required files submitted')).toBeInTheDocument();
     expect(
       within(documentRow('Employer Reference Letter')).getByText(/Please upload a revised letter/)
     ).toBeInTheDocument();
@@ -208,6 +208,21 @@ describe('ClientDashboard documents', () => {
     expect(within(payStubs).getByLabelText('Lawyer status: Received')).toBeInTheDocument();
     expect(within(payStubs).getByText(`Uploaded ${displayDate('2026-02-20T10:15:00Z')}`)).toBeInTheDocument();
     expect(within(payStubs).getByText('File: paystubs.zip')).toBeInTheDocument();
+  });
+
+  it('shows a quarantined upload as submitted before it can be viewed', async () => {
+    const workspace = cloneWorkspace();
+    const upload = workspace.documents.find((doc) => doc.name === 'Recent Pay Stubs')!;
+    upload.status = 'scanning';
+    upload.can_download = false;
+    vi.mocked(getCaseWorkspaceByNumber).mockResolvedValue(workspace);
+    render(<ClientDashboard />);
+    await screen.findByRole('heading', { name: 'Document Checklist' });
+    const row = within(documentRow('Recent Pay Stubs'));
+    expect(row.getByText('Submitted · Security scan pending')).toBeInTheDocument();
+    expect(row.getByText('File: paystubs.zip')).toBeInTheDocument();
+    expect(row.queryByRole('button', { name: 'View' })).toBeNull();
+    expect(screen.getByText('2 of 3 required files submitted')).toBeInTheDocument();
   });
 
   it('CT-CLIENT-13: uploads a file with a note and refreshes the case', async () => {

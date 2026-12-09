@@ -25,6 +25,7 @@ import {
   type DashboardMilestone,
   type ClientPortalCapabilities,
 } from './types';
+import { securityScanLabel } from '@/lib/documentSubmission';
 import { documentDisplayStatus, formatDate, relativeTime, titleize } from './utils';
 import { triggerFileDownload } from '../../../lib/download';
 
@@ -47,7 +48,7 @@ type ClientDashboardData = {
   billingInfo: BillingInfo;
   clientNotes: string | null;
   requiredDocuments: number;
-  completedRequiredDocuments: number;
+  submittedRequiredDocuments: number;
   capabilities: ClientPortalCapabilities;
   uploadDocument: (documentId: string, file: File, note: string | null) => Promise<void>;
   deleteUploadedDocument: (documentId: string) => Promise<void>;
@@ -326,7 +327,7 @@ export function useClientDashboardData(): ClientDashboardData {
         id: document.id,
         name: document.name,
         status: documentDisplayStatus(document.status, document.required),
-        lawyerStatus: titleize(document.status),
+        lawyerStatus: securityScanLabel(document.status) ?? titleize(document.status),
         rejectionNote: document.rejection_note ?? null,
         uploadedDate: isRejected ? 'Not set' : formatDate(document.uploaded_at),
         required: document.required,
@@ -587,8 +588,8 @@ export function useClientDashboardData(): ClientDashboardData {
     () => documents.filter((document) => document.required).length,
     [documents]
   );
-  const completedRequiredDocuments = useMemo(
-    () => documents.filter((document) => document.required && document.status === 'completed').length,
+  const submittedRequiredDocuments = useMemo(
+    () => documents.filter((document) => document.required && ['completed', 'review', 'submitted'].includes(document.status)).length,
     [documents]
   );
 
@@ -609,7 +610,7 @@ export function useClientDashboardData(): ClientDashboardData {
     billingInfo,
     clientNotes,
     requiredDocuments,
-    completedRequiredDocuments,
+    submittedRequiredDocuments,
     capabilities,
     uploadDocument,
     deleteUploadedDocument,
